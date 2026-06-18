@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VICTOR — Hybrid Supersonic Propulsion</title>
+  <style>
+    @font-face {
+      font-family: 'Outward';
+      src: url('fonts/webfonts/outward-block-webfont.woff2') format('woff2'),
+           url('fonts/webfonts/outward-block-webfont.woff') format('woff'),
+           url('fonts/webfonts/outward-block-webfont.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: 'Outward';
+      src: url('fonts/webfonts/outward-borders-webfont.woff2') format('woff2'),
+           url('fonts/webfonts/outward-borders-webfont.woff') format('woff'),
+           url('fonts/webfonts/outward-borders-webfont.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: 'Outward';
+      src: url('fonts/webfonts/outward-round-webfont.woff2') format('woff2'),
+           url('fonts/webfonts/outward-round-webfont.woff') format('woff'),
+           url('fonts/webfonts/outward-round-webfont.ttf') format('truetype');
+      font-weight: 400;
+      font-style: italic;
+    }
+
+    :root {
+      --bg: #030508;
+      --bg2: #050c15;
+      --blue: #00c8ff;
+      --blue-dim: #0066cc;
+      --orange: #ff6600;
+      --gold: #ffaa00;
+      --white: #ffffff;
+      --text: rgba(255,255,255,0.65);
+      --dim: rgba(255,255,255,0.2);
+      --border: rgba(255,255,255,0.07);
+      --glass: rgba(255,255,255,0.025);
+      --font-display: 'Outward', 'Arial Black', sans-serif;
+      --font-body: -apple-system, 'Helvetica Neue', Arial, sans-serif;
+    }
+
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--white);
+      font-family: var(--font-body);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ═══════ LOADER ═══════ */
+    #loader {
+      position: fixed; inset: 0; z-index: 9999;
+      background: var(--bg);
+      display: flex; align-items: center; justify-content: center;
+      flex-direction: column; gap: 24px;
+      transition: opacity 0.8s ease;
+    }
+    #loader.done { opacity: 0; pointer-events: none; }
+    .loader-logo {
+      font-family: var(--font-display); font-weight: 400;
+      font-size: 28px; letter-spacing: 0.3em;
+      background: linear-gradient(135deg, #fff 0%, var(--blue) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .loader-bar {
+      width: 120px; height: 1px; background: var(--border);
+      position: relative; overflow: hidden;
+    }
+    .loader-bar::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: var(--blue);
+      animation: loaderSweep 1.2s ease-in-out forwards;
+    }
+    @keyframes loaderSweep {
+      from { transform: scaleX(0) translateX(-100%); }
+      to { transform: scaleX(1) translateX(0); }
+    }
+
+    /* ═══════ NAV ═══════ */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 28px 48px;
+      background: linear-gradient(to bottom, rgba(3,5,8,0.9) 0%, transparent 100%);
+      backdrop-filter: blur(2px);
+    }
+    .nav-logo {
+      font-family: var(--font-display); font-weight: 400;
+      font-size: 20px; letter-spacing: 0.25em;
+      background: linear-gradient(135deg, #fff 0%, var(--blue) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      text-decoration: none;
+    }
+    .nav-links { display: flex; gap: 40px; align-items: center; }
+    .nav-links a {
+      color: rgba(255,255,255,0.5); text-decoration: none;
+      font-size: 12px; letter-spacing: 0.18em; font-weight: 500;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--white); }
+    .nav-cta {
+      padding: 10px 24px !important;
+      border: 1px solid rgba(0,200,255,0.4) !important;
+      color: var(--blue) !important;
+      transition: all 0.2s !important;
+    }
+    .nav-cta:hover { background: rgba(0,200,255,0.1) !important; color: var(--blue) !important; }
+
+    /* ═══════ HERO ═══════ */
+    #hero {
+      position: relative; height: 100vh;
+      display: flex; align-items: center;
+      overflow: hidden;
+    }
+    #canvas-container {
+      position: absolute; inset: 0; z-index: 0;
+    }
+    #canvas-container canvas { width: 100% !important; height: 100% !important; }
+
+    /* Left gradient so text is readable */
+    #hero::after {
+      content: ''; position: absolute; inset: 0; z-index: 1;
+      background: linear-gradient(100deg,
+        rgba(3,5,8,0.92) 0%,
+        rgba(3,5,8,0.70) 38%,
+        rgba(3,5,8,0.20) 60%,
+        transparent 80%
+      );
+    }
+
+    .hero-content {
+      position: relative; z-index: 10;
+      padding: 0 48px; max-width: 680px;
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 12px;
+      font-size: 10px; letter-spacing: 0.28em; color: var(--blue);
+      font-weight: 700; margin-bottom: 28px; text-transform: uppercase;
+    }
+    .badge::before {
+      content: ''; display: inline-block;
+      width: 36px; height: 1px; background: var(--blue);
+    }
+    .hero-title {
+      font-family: var(--font-display); font-weight: 400;
+      font-size: clamp(88px, 13vw, 172px);
+      letter-spacing: 0.04em; line-height: 0.92;
+      background: linear-gradient(150deg, #ffffff 0%, rgba(255,255,255,0.85) 40%, var(--blue) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      margin-bottom: 16px;
+    }
+    .hero-sub {
+      font-size: 13px; letter-spacing: 0.28em; font-weight: 500;
+      color: rgba(255,255,255,0.4); margin-bottom: 28px; text-transform: uppercase;
+    }
+    .hero-desc {
+      font-size: 17px; line-height: 1.7;
+      color: rgba(255,255,255,0.6);
+      max-width: 460px; margin-bottom: 44px; font-weight: 300;
+    }
+    .hero-actions { display: flex; gap: 16px; align-items: center; }
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 15px 32px;
+      background: var(--blue); color: #000;
+      text-decoration: none; font-size: 11px;
+      letter-spacing: 0.2em; font-weight: 800;
+      text-transform: uppercase;
+      transition: all 0.25s; position: relative; overflow: hidden;
+    }
+    .btn-primary:hover { background: #fff; transform: translateY(-1px); }
+    .btn-secondary {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 15px 32px;
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.2);
+      color: rgba(255,255,255,0.7);
+      text-decoration: none; font-size: 11px;
+      letter-spacing: 0.2em; font-weight: 600; text-transform: uppercase;
+      transition: all 0.25s;
+    }
+    .btn-secondary:hover { border-color: var(--blue); color: var(--blue); }
+
+    /* HUD ticker */
+    .hero-ticker {
+      position: absolute; bottom: 0; left: 0; right: 0; z-index: 10;
+      display: flex; gap: 0;
+      border-top: 1px solid rgba(0,200,255,0.15);
+      background: rgba(0,10,20,0.6); backdrop-filter: blur(4px);
+    }
+    .ticker-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 14px 32px;
+      border-right: 1px solid rgba(0,200,255,0.1);
+      font-size: 10px; letter-spacing: 0.18em; font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .ticker-dot {
+      width: 5px; height: 5px; border-radius: 50%;
+      background: var(--blue);
+      box-shadow: 0 0 8px var(--blue);
+      animation: tickerPulse 2s ease infinite;
+    }
+    @keyframes tickerPulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+    .ticker-label { color: rgba(255,255,255,0.3); }
+    .ticker-value { color: var(--blue); }
+    .ticker-status { color: #00ff88; }
+
+    /* Scroll indicator */
+    .scroll-ind {
+      position: absolute; bottom: 70px; right: 48px; z-index: 10;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+    }
+    .scroll-ind span {
+      font-size: 9px; letter-spacing: 0.22em; color: var(--dim);
+      writing-mode: vertical-lr; text-transform: uppercase;
+    }
+    .scroll-ind-line {
+      width: 1px; height: 56px;
+      background: linear-gradient(to bottom, rgba(0,200,255,0.5), transparent);
+      animation: scrollDrop 2s ease infinite;
+    }
+    @keyframes scrollDrop { 0%,100%{transform:scaleY(1);opacity:0.4} 50%{transform:scaleY(1.15);opacity:1} }
+
+    /* ═══════ SECTIONS ═══════ */
+    section:not(#hero) {
+      padding: 128px 0;
+    }
+    .container {
+      max-width: 1240px; margin: 0 auto; padding: 0 48px;
+    }
+    .sec-badge {
+      display: inline-flex; align-items: center; gap: 12px;
+      font-size: 10px; letter-spacing: 0.28em; color: var(--blue);
+      font-weight: 700; margin-bottom: 28px; text-transform: uppercase;
+    }
+    .sec-badge::before {
+      content: ''; display: inline-block;
+      width: 36px; height: 1px; background: var(--blue);
+    }
+    h2 {
+      font-family: var(--font-display); font-weight: 400;
+      font-size: clamp(40px, 5.5vw, 76px);
+      letter-spacing: 0.04em; line-height: 1.05;
+      margin-bottom: 32px;
+    }
+    .sec-lead {
+      font-size: 17px; line-height: 1.75; color: var(--text);
+      max-width: 680px; margin-bottom: 72px; font-weight: 300;
+    }
+
+    /* Reveal animations */
+    .reveal {
+      opacity: 0; transform: translateY(40px);
+      transition: opacity 0.9s ease, transform 0.9s ease;
+    }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+    .reveal-delay-1 { transition-delay: 0.1s; }
+    .reveal-delay-2 { transition-delay: 0.2s; }
+    .reveal-delay-3 { transition-delay: 0.3s; }
+    .reveal-delay-4 { transition-delay: 0.4s; }
+
+    /* ═══════ TECHNOLOGY ═══════ */
+    #technology {
+      background: linear-gradient(180deg, var(--bg) 0%, var(--bg2) 50%, var(--bg) 100%);
+      border-top: 1px solid var(--border);
+    }
+    .feature-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px;
+      background: var(--border);
+    }
+    .feature-card {
+      background: var(--bg2); padding: 48px 40px;
+      transition: background 0.3s, transform 0.3s;
+      position: relative; overflow: hidden;
+    }
+    .feature-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+      background: linear-gradient(90deg, transparent, var(--blue), transparent);
+      opacity: 0; transition: opacity 0.3s;
+    }
+    .feature-card:hover::before { opacity: 1; }
+    .feature-card:hover { background: rgba(5,15,30,0.9); }
+    .feature-num {
+      font-size: 11px; font-weight: 700; letter-spacing: 0.2em;
+      color: var(--blue); margin-bottom: 32px; font-variant-numeric: tabular-nums;
+    }
+    .feature-card h3 {
+      font-size: 20px; font-weight: 700; margin-bottom: 16px;
+      letter-spacing: -0.01em;
+    }
+    .feature-card p {
+      font-size: 14px; line-height: 1.75; color: var(--text); font-weight: 300;
+    }
+    .feature-tag {
+      display: inline-block; margin-top: 28px;
+      font-size: 10px; letter-spacing: 0.18em; color: var(--blue);
+      border: 1px solid rgba(0,200,255,0.25); padding: 5px 12px;
+      font-weight: 600; text-transform: uppercase;
+    }
+
+    /* ═══════ PROPULSION DIAGRAM ═══════ */
+    #diagram {
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      padding: 100px 0;
+    }
+    .diagram-flow {
+      display: flex; align-items: center; gap: 0;
+      margin-top: 64px; position: relative;
+    }
+    .flow-step {
+      flex: 1; padding: 40px 32px;
+      background: var(--glass); border: 1px solid var(--border);
+      position: relative; text-align: center;
+    }
+    .flow-step:not(:last-child)::after {
+      content: '→';
+      position: absolute; right: -18px; top: 50%;
+      transform: translateY(-50%);
+      font-size: 20px; color: var(--blue); z-index: 2;
+      text-shadow: 0 0 12px var(--blue);
+    }
+    .flow-icon {
+      font-size: 28px; margin-bottom: 16px;
+    }
+    .flow-title {
+      font-size: 13px; font-weight: 700; letter-spacing: 0.08em;
+      margin-bottom: 8px; text-transform: uppercase;
+    }
+    .flow-desc {
+      font-size: 12px; color: var(--text); line-height: 1.6;
+    }
+    .flow-temp {
+      display: inline-block; margin-top: 12px;
+      font-size: 10px; color: var(--orange); font-weight: 700;
+      letter-spacing: 0.15em;
+    }
+
+    /* ═══════ PERFORMANCE ═══════ */
+    #performance { background: var(--bg); }
+    .specs-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      gap: 1px; background: var(--border); margin-bottom: 80px;
+    }
+    .spec-item {
+      background: var(--bg); padding: 52px 32px; text-align: center;
+      position: relative; overflow: hidden;
+    }
+    .spec-item::after {
+      content: ''; position: absolute; bottom: 0; left: 20%; right: 20%; height: 1px;
+      background: linear-gradient(90deg, transparent, var(--blue-dim), transparent);
+    }
+    .spec-number {
+      font-size: clamp(42px, 5vw, 68px);
+      font-weight: 900; letter-spacing: -0.03em; line-height: 1;
+      background: linear-gradient(135deg, #fff 20%, var(--blue) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      margin-bottom: 6px;
+    }
+    .spec-unit {
+      font-size: 10px; letter-spacing: 0.22em; color: var(--blue);
+      font-weight: 700; margin-bottom: 14px; text-transform: uppercase;
+    }
+    .spec-label {
+      font-size: 12px; color: rgba(255,255,255,0.4); letter-spacing: 0.08em;
+    }
+
+    /* Timeline */
+    .timeline { position: relative; margin-top: 40px; }
+    .timeline-track {
+      position: absolute; top: 20px; left: 0; right: 0; height: 1px;
+      background: var(--border);
+    }
+    .timeline-progress {
+      position: absolute; top: 20px; left: 0; width: 30%; height: 1px;
+      background: linear-gradient(90deg, var(--blue), rgba(0,200,255,0.3));
+    }
+    .timeline-items { display: flex; gap: 0; }
+    .t-item { flex: 1; padding-top: 52px; position: relative; padding-right: 16px; }
+    .t-dot {
+      position: absolute; top: 14px; left: 0;
+      width: 12px; height: 12px; border-radius: 50%;
+      border: 2px solid var(--border);
+      background: var(--bg);
+    }
+    .t-dot.active {
+      border-color: var(--blue); background: var(--blue);
+      box-shadow: 0 0 16px var(--blue);
+    }
+    .t-dot.current {
+      border-color: var(--blue); background: var(--bg);
+      box-shadow: 0 0 12px rgba(0,200,255,0.5);
+    }
+    .t-year { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 6px; }
+    .t-label { font-size: 12px; color: var(--text); letter-spacing: 0.06em; }
+    .t-status {
+      display: inline-block; margin-top: 8px;
+      font-size: 9px; letter-spacing: 0.2em; padding: 3px 8px;
+      font-weight: 700; text-transform: uppercase;
+    }
+    .t-status.done { color: var(--blue); border: 1px solid rgba(0,200,255,0.3); }
+    .t-status.active { color: var(--gold); border: 1px solid rgba(255,170,0,0.3); }
+    .t-status.future { color: var(--dim); border: 1px solid var(--border); }
+
+    /* ═══════ MISSION ═══════ */
+    #mission {
+      background: linear-gradient(135deg, #050c18 0%, #030508 50%, #080512 100%);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 160px 48px;
+      position: relative; overflow: hidden;
+    }
+    #mission::before {
+      content: ''; position: absolute;
+      top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: 800px; height: 800px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(0,100,200,0.06) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .mission-inner { max-width: 900px; margin: 0 auto; text-align: center; position: relative; }
+    .mission-eyebrow {
+      font-size: 10px; letter-spacing: 0.3em; color: var(--blue);
+      font-weight: 700; text-transform: uppercase; margin-bottom: 40px;
+    }
+    blockquote {
+      font-family: var(--font-display); font-weight: 400;
+      font-size: clamp(26px, 4vw, 52px);
+      line-height: 1.3; letter-spacing: 0.03em;
+      background: linear-gradient(135deg, #fff 30%, rgba(255,255,255,0.7) 60%, var(--blue) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      margin-bottom: 48px;
+    }
+    .mission-body {
+      font-size: 17px; line-height: 1.8; color: var(--text);
+      max-width: 700px; margin: 0 auto; font-weight: 300;
+    }
+
+    /* ═══════ TEAM / CONTACT ═══════ */
+    #contact { background: var(--bg); }
+    .contact-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 1px; background: var(--border); margin-bottom: 80px;
+    }
+    .contact-card {
+      background: var(--bg); padding: 48px 40px;
+      text-decoration: none; display: flex; flex-direction: column;
+      transition: background 0.3s;
+      position: relative; overflow: hidden;
+    }
+    .contact-card::after {
+      content: ''; position: absolute;
+      bottom: 0; left: 0; right: 0; height: 1px;
+      background: var(--blue); transform: scaleX(0);
+      transform-origin: left; transition: transform 0.35s ease;
+    }
+    .contact-card:hover::after { transform: scaleX(1); }
+    .contact-card:hover { background: rgba(0,200,255,0.03); }
+    .contact-type {
+      font-size: 9px; letter-spacing: 0.3em; color: var(--blue);
+      font-weight: 700; text-transform: uppercase; margin-bottom: 16px;
+    }
+    .contact-role {
+      font-size: 22px; font-weight: 700; color: var(--white);
+      letter-spacing: -0.01em; margin-bottom: 12px;
+    }
+    .contact-desc {
+      font-size: 13px; color: var(--text); line-height: 1.6;
+      flex: 1; font-weight: 300;
+    }
+    .contact-arrow {
+      font-size: 28px; color: var(--blue); margin-top: 32px;
+      transition: transform 0.2s;
+    }
+    .contact-card:hover .contact-arrow { transform: translateX(6px); }
+
+    /* Footer */
+    footer {
+      padding: 32px 48px;
+      border-top: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+      max-width: 1240px; margin: 0 auto;
+    }
+    .footer-brand {
+      font-size: 16px; font-weight: 900; letter-spacing: 0.2em;
+      background: linear-gradient(135deg, #fff 0%, var(--blue) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .footer-meta { display: flex; gap: 32px; }
+    .footer-meta span {
+      font-size: 10px; letter-spacing: 0.18em; color: var(--dim);
+      text-transform: uppercase;
+    }
+
+    /* ═══════ RESPONSIVE ═══════ */
+    @media (max-width: 900px) {
+      nav { padding: 20px 24px; }
+      .nav-links { display: none; }
+      .hero-content { padding: 0 24px; }
+      .container { padding: 0 24px; }
+      .feature-grid, .specs-grid, .contact-grid { grid-template-columns: 1fr; }
+      .diagram-flow { flex-direction: column; }
+      .flow-step:not(:last-child)::after { content: '↓'; right: auto; bottom: -20px; top: auto; }
+      .timeline-items { flex-direction: column; gap: 32px; }
+      .timeline-track, .timeline-progress { display: none; }
+      .t-item { padding-top: 0; padding-left: 28px; }
+      .t-dot { top: 2px; }
+      .hero-ticker { flex-wrap: wrap; }
+      section:not(#hero) { padding: 80px 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- LOADER -->
+  <div id="loader">
+    <div class="loader-logo">VICTOR</div>
+    <div class="loader-bar"></div>
+  </div>
+
+  <!-- NAV -->
+  <nav>
+    <a href="#hero" class="nav-logo">VICTOR</a>
+    <div class="nav-links">
+      <a href="#technology">Technology</a>
+      <a href="#performance">Performance</a>
+      <a href="#mission">Mission</a>
+      <a href="#contact" class="nav-cta">Contact</a>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <section id="hero">
+    <div id="canvas-container"></div>
+
+    <div class="hero-content">
+      <div class="badge">Hybrid Jet Propulsion</div>
+      <h1 class="hero-title">VICTOR</h1>
+      <p class="hero-sub">Beyond the Sound Barrier</p>
+      <p class="hero-desc">Next-generation hybrid propulsion for supersonic passenger travel. The efficiency of a turbofan. The velocity of a ramjet. One engine.</p>
+      <div class="hero-actions">
+        <a href="#technology" class="btn-primary">Explore Technology ↓</a>
+        <a href="#contact" class="btn-secondary">Investor Access</a>
+      </div>
+    </div>
+
+    <div class="hero-ticker">
+      <div class="ticker-item">
+        <div class="ticker-dot"></div>
+        <span class="ticker-label">CRUISE SPEED</span>
+        <span class="ticker-value">MACH 2.2</span>
+      </div>
+      <div class="ticker-item">
+        <span class="ticker-label">ALTITUDE</span>
+        <span class="ticker-value">65,000 FT</span>
+      </div>
+      <div class="ticker-item">
+        <span class="ticker-label">RANGE</span>
+        <span class="ticker-value">5,000 NM</span>
+      </div>
+      <div class="ticker-item">
+        <span class="ticker-label">ENGINE TYPE</span>
+        <span class="ticker-value">HAC-1 HYBRID</span>
+      </div>
+      <div class="ticker-item">
+        <span class="ticker-label">PROGRAM STATUS</span>
+        <span class="ticker-status">● ACTIVE</span>
+      </div>
+    </div>
+
+    <div class="scroll-ind">
+      <span>Scroll</span>
+      <div class="scroll-ind-line"></div>
+    </div>
+  </section>
+
+  <!-- TECHNOLOGY -->
+  <section id="technology">
+    <div class="container">
+      <div class="sec-badge reveal">01 — Technology</div>
+      <h2 class="reveal reveal-delay-1">Hybrid Propulsion<br>Redefined</h2>
+      <p class="sec-lead reveal reveal-delay-2">
+        VICTOR's patented Hybrid Adaptive Cycle engine — the HAC-1 — is the first propulsion system capable of seamlessly transitioning between turbofan and ramjet operating modes in flight. At subsonic speeds it delivers fuel burn comparable to modern narrowbody aircraft. Above Mach 1.4, the hybrid cycle unlocks sustained supersonic cruise at unprecedented efficiency.
+      </p>
+
+      <div class="feature-grid">
+        <div class="feature-card reveal reveal-delay-1">
+          <div class="feature-num">01</div>
+          <h3>Adaptive Cycle Core</h3>
+          <p>Variable geometry combustion chambers and a morphing bypass duct dynamically reconfigure the thermodynamic cycle across all flight phases — no pilot input required. The engine optimizes itself every 40 milliseconds.</p>
+          <span class="feature-tag">Patented Architecture</span>
+        </div>
+        <div class="feature-card reveal reveal-delay-2">
+          <div class="feature-num">02</div>
+          <h3>Hydrogen Augmentation</h3>
+          <p>A secondary cryogenic hydrogen injection system augments the primary fuel feed at transonic acceleration, delivering 30% additional specific impulse while reducing NOx emissions by 78% versus conventional afterburners.</p>
+          <span class="feature-tag">Net Zero Pathway</span>
+        </div>
+        <div class="feature-card reveal reveal-delay-3">
+          <div class="feature-num">03</div>
+          <h3>Thermal Management</h3>
+          <p>Active cooling microchannels integrated into turbine blade substrates maintain structural integrity at sustained Mach 2.2+ temperatures — eliminating the material fatigue that grounded the Concorde after 27 years.</p>
+          <span class="feature-tag">CMC Blade Technology</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROPULSION DIAGRAM -->
+  <section id="diagram">
+    <div class="container">
+      <div class="sec-badge reveal">02 — How It Works</div>
+      <h2 class="reveal reveal-delay-1">The HAC-1<br>Propulsion Cycle</h2>
+      <div class="diagram-flow reveal reveal-delay-2">
+        <div class="flow-step">
+          <div class="flow-icon">◎</div>
+          <div class="flow-title">Intake</div>
+          <div class="flow-desc">Variable-geometry intake compresses incoming air at all Mach numbers</div>
+          <span class="flow-temp">AMBIENT</span>
+        </div>
+        <div class="flow-step">
+          <div class="flow-icon">⊛</div>
+          <div class="flow-title">Fan Stage</div>
+          <div class="flow-desc">13-stage variable pitch fan delivers 14:1 pressure ratio — turbofan mode</div>
+          <span class="flow-temp">480°C</span>
+        </div>
+        <div class="flow-step">
+          <div class="flow-icon">⊕</div>
+          <div class="flow-title">Hybrid Combustion</div>
+          <div class="flow-desc">Primary kerosene + H₂ augmentation. Bypass duct closes progressively above M1.4</div>
+          <span class="flow-temp">1,850°C</span>
+        </div>
+        <div class="flow-step">
+          <div class="flow-icon">⊙</div>
+          <div class="flow-title">Supersonic Nozzle</div>
+          <div class="flow-desc">Convergent-divergent nozzle expands to Mach 2.2+ — Mach diamonds visible</div>
+          <span class="flow-temp">720°C EXIT</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PERFORMANCE -->
+  <section id="performance">
+    <div class="container">
+      <div class="sec-badge reveal">03 — Performance</div>
+      <h2 class="reveal reveal-delay-1">Engineering<br>at the Edge</h2>
+
+      <div class="specs-grid">
+        <div class="spec-item reveal reveal-delay-1">
+          <div class="spec-number" data-count="2.2" data-decimals="1">2.2</div>
+          <div class="spec-unit">Mach</div>
+          <div class="spec-label">Cruise Speed</div>
+        </div>
+        <div class="spec-item reveal reveal-delay-2">
+          <div class="spec-number" data-count="5000" data-decimals="0">5,000</div>
+          <div class="spec-unit">NM</div>
+          <div class="spec-label">Design Range</div>
+        </div>
+        <div class="spec-item reveal reveal-delay-3">
+          <div class="spec-number" data-count="60" data-decimals="0">60</div>
+          <div class="spec-unit">PAX</div>
+          <div class="spec-label">Passengers</div>
+        </div>
+        <div class="spec-item reveal reveal-delay-4">
+          <div class="spec-number" data-count="65" data-decimals="0">65</div>
+          <div class="spec-unit">× 1,000 FT</div>
+          <div class="spec-label">Cruise Altitude</div>
+        </div>
+      </div>
+
+      <!-- Timeline -->
+      <div class="timeline reveal">
+        <div class="timeline-track"></div>
+        <div class="timeline-progress"></div>
+        <div class="timeline-items">
+          <div class="t-item">
+            <div class="t-dot active"></div>
+            <div class="t-year">2024</div>
+            <div class="t-label">Engine Core Validated</div>
+            <span class="t-status done">Complete</span>
+          </div>
+          <div class="t-item">
+            <div class="t-dot current"></div>
+            <div class="t-year">2026</div>
+            <div class="t-label">Full Engine Test Campaign</div>
+            <span class="t-status active">In Progress</span>
+          </div>
+          <div class="t-item">
+            <div class="t-dot"></div>
+            <div class="t-year">2028</div>
+            <div class="t-label">Flight Demonstrator</div>
+            <span class="t-status future">Planned</span>
+          </div>
+          <div class="t-item">
+            <div class="t-dot"></div>
+            <div class="t-year">2031</div>
+            <div class="t-label">EASA / FAA Type Certification</div>
+            <span class="t-status future">Planned</span>
+          </div>
+          <div class="t-item">
+            <div class="t-dot"></div>
+            <div class="t-year">2033</div>
+            <div class="t-label">Revenue Service Entry</div>
+            <span class="t-status future">Planned</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MISSION -->
+  <section id="mission">
+    <div class="mission-inner reveal">
+      <div class="mission-eyebrow">The Victor Mandate</div>
+      <blockquote>
+        "The sound barrier was broken<br>in 1947. The efficiency barrier<br>breaks now."
+      </blockquote>
+      <p class="mission-body">
+        Concorde proved supersonic passenger travel was possible. It also proved it was economically unsustainable. VICTOR exists to close that gap permanently — delivering Concorde-era speed at narrowbody economics, making supersonic travel accessible not as a luxury, but as a standard mode of global connectivity. We are not building a faster airplane. We are building a more connected world.
+      </p>
+    </div>
+  </section>
+
+  <!-- CONTACT -->
+  <section id="contact">
+    <div class="container">
+      <div class="sec-badge reveal">04 — Join Victor</div>
+      <h2 class="reveal reveal-delay-1">Shape the Future<br>of Flight</h2>
+      <p class="sec-lead reveal reveal-delay-2">
+        VICTOR is seeking aerospace engineers, propulsion scientists, avionics specialists, and strategic investors to join our Series B program and help bring the HAC-1 to revenue service.
+      </p>
+
+      <div class="contact-grid">
+        <a href="mailto:careers@victoraero.com" class="contact-card reveal reveal-delay-1">
+          <div class="contact-type">Careers</div>
+          <div class="contact-role">Join the Team</div>
+          <div class="contact-desc">Propulsion engineers, aerodynamicists, materials scientists, flight test pilots, and systems architects. We are building a world-class team in London and Toulouse.</div>
+          <div class="contact-arrow">→</div>
+        </a>
+        <a href="mailto:investors@victoraero.com" class="contact-card reveal reveal-delay-2">
+          <div class="contact-type">Investors</div>
+          <div class="contact-role">Series B Open</div>
+          <div class="contact-desc">$180M Series B to fund full engine test campaign and flight demonstrator. Strategic and institutional investors welcome. Full data room available under NDA.</div>
+          <div class="contact-arrow">→</div>
+        </a>
+        <a href="mailto:partners@victoraero.com" class="contact-card reveal reveal-delay-3">
+          <div class="contact-type">Partners</div>
+          <div class="contact-role">Strategic Alliances</div>
+          <div class="contact-desc">Seeking airline launch partners, MRO providers, fuel system integrators, and defense technology co-development opportunities across NATO nations.</div>
+          <div class="contact-arrow">→</div>
+        </a>
+      </div>
+
+      <footer>
+        <div class="footer-brand">VICTOR</div>
+        <div class="footer-meta">
+          <span>Hybrid Supersonic Propulsion</span>
+          <span>Founded 2021</span>
+          <span>London · Toulouse · Mojave</span>
+          <span>© 2026</span>
+        </div>
+      </footer>
+    </div>
+  </section>
+
+  <!-- THREE.JS -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+    }
+  }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { EffectComposer } from 'https://unpkg.com/three@0.160.0/examples/jsm/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'https://unpkg.com/three@0.160.0/examples/jsm/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'https://unpkg.com/three@0.160.0/examples/jsm/postprocessing/UnrealBloomPass.js';
+    import { OutputPass } from 'https://unpkg.com/three@0.160.0/examples/jsm/postprocessing/OutputPass.js';
+
+    const container = document.getElementById('canvas-container');
+    let W = container.clientWidth || window.innerWidth;
+    let H = container.clientHeight || window.innerHeight;
+
+    // Renderer — sRGB output so the photo renders bright & accurate
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    renderer.setSize(W, H);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    container.appendChild(renderer.domElement);
+
+    // Scene + head-on camera (photo fills the frame)
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x010205);
+    const camera = new THREE.PerspectiveCamera(50, W / H, 0.1, 100);
+    camera.position.set(0, 0, 5);
+    camera.lookAt(0, 0, 0);
+
+    const HOTSPOT = new THREE.Vector2(0.52, 0.47); // bright flame core, in image UV
+
+    // frustum fill size at z = 0 (independent of stale camera.aspect)
+    function fillSize() {
+      const cw = container.clientWidth  || window.innerWidth  || 1;
+      const ch = container.clientHeight || window.innerHeight || 1;
+      const vH = 2 * Math.tan((camera.fov * Math.PI / 180) / 2) * camera.position.z;
+      return { w: vH * (cw / ch), h: vH };
+    }
+
+    // shared soft round sprite (no blocky square points)
+    function makeDisc() {
+      const c = document.createElement('canvas'); c.width = c.height = 64;
+      const g = c.getContext('2d');
+      const rg = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      rg.addColorStop(0.0, 'rgba(255,255,255,1)');
+      rg.addColorStop(0.35, 'rgba(255,255,255,0.55)');
+      rg.addColorStop(1.0, 'rgba(255,255,255,0)');
+      g.fillStyle = rg; g.fillRect(0, 0, 64, 64);
+      return new THREE.CanvasTexture(c);
+    }
+    const DISC = makeDisc();
+    const smooth01 = x => { x = Math.min(Math.max(x, 0), 1); return x * x * (3 - 2 * x); };
+    const easeOutCubic = x => 1 - Math.pow(1 - x, 3);
+
+    // ─── (1) SHARP PHOTO PLANE  ·  (2) DEPTH PARALLAX  ·  (3) FLAME-ONLY SHIMMER ───
+    const heroUniforms = {
+      uTex:       { value: null },
+      uTime:      { value: 0 },
+      uMouse:     { value: new THREE.Vector2(0, 0) },
+      uHotspot:   { value: HOTSPOT },
+      uScreenRes: { value: new THREE.Vector2(W, H) },
+      uTexRes:    { value: new THREE.Vector2(1, 1) },
+      uReveal:    { value: 0 },   // photo fade-in (cross-fade from particle layer)
+      uHasTex:    { value: 0 },
+    };
+
+    const heroMat = new THREE.ShaderMaterial({
+      uniforms: heroUniforms,
+      transparent: true, depthWrite: false, depthTest: false, toneMapped: false,
+      vertexShader: `
+        varying vec2 vUv;
+        void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+      `,
+      fragmentShader: `
+        precision highp float;
+        varying vec2 vUv;
+        uniform sampler2D uTex;
+        uniform float uTime, uReveal, uHasTex;
+        uniform vec2 uMouse, uHotspot, uScreenRes, uTexRes;
+
+        // background-size: cover UV fit
+        vec2 coverUV(vec2 uv){
+          float rs = uScreenRes.x / uScreenRes.y;
+          float ri = uTexRes.x / uTexRes.y;
+          vec2 st = rs < ri ? vec2(ri/rs, 1.0) : vec2(1.0, rs/ri);
+          return (uv - 0.5) * st + 0.5;
+        }
+        float luma(vec3 c){ return dot(c, vec3(0.299, 0.587, 0.114)); }
+        // linear -> sRGB (texture is sampled in linear; encode for the sRGB buffer)
+        vec3 lin2srgb(vec3 c){
+          c = max(c, 0.0);
+          return mix(1.055 * pow(c, vec3(1.0/2.4)) - 0.055, c * 12.92, step(c, vec3(0.0031308)));
+        }
+
+        void main(){
+          if (uHasTex < 0.5) { gl_FragColor = vec4(0.0); return; }
+          float t = uTime;
+
+          // very gentle breathing zoom (<=1.2%) — keeps the photo essentially still
+          vec2 uv = (vUv - uHotspot) / (1.0 + sin(t * 0.25) * 0.012) + uHotspot;
+
+          // (2) depth parallax: sample luminance as a cheap depth proxy.
+          // bright flame = near (parallax more), dark surround = far (parallax less).
+          float lum   = luma(texture2D(uTex, coverUV(uv)).rgb);
+          float depth = smoothstep(0.12, 0.85, lum);
+          vec2  cuv   = coverUV(uv + uMouse * 0.010 * (0.25 + depth));
+
+          // (3) heat shimmer — masked tightly to the flame core; metal stays sharp
+          float d   = distance(cuv, uHotspot);
+          float hot = exp(-d * 4.0);
+          float haze = hot * 0.0040;
+          cuv.x += sin(cuv.y * 60.0 + t * 3.4) * haze;
+          cuv.y += cos(cuv.x * 48.0 + t * 2.8) * haze;
+
+          vec3 col = texture2D(uTex, cuv).rgb;   // linear
+
+          // subtle blue-white bloom pulse on the flame only
+          float pulse = 0.5 + 0.5 * sin(t * 4.0);
+          col += vec3(0.20, 0.40, 0.85) * hot * (0.10 + pulse * 0.10);
+
+          // mild cool grade
+          col = mix(col, col * vec3(0.95, 0.98, 1.06), 0.35);
+
+          // gentle vignette + slight left darken (<=25%) for headline legibility
+          float vig = smoothstep(1.6, 0.55, distance(vUv, vec2(0.5)));
+          col *= mix(0.88, 1.0, vig);
+          col *= mix(0.75, 1.0, smoothstep(0.0, 0.5, vUv.x));
+
+          // output LINEAR — EffectComposer's OutputPass does the sRGB encode
+          gl_FragColor = vec4(col, uReveal);
+        }
+      `,
+    });
+
+    let heroMesh;
+    { const { w, h } = fillSize();
+      heroMesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), heroMat);
+      heroMesh.renderOrder = 1; heroMesh.frustumCulled = false;
+      heroMesh.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
+      scene.add(heroMesh); }
+
+    // ─── (3) IMAGE-AS-PARTICLES intro: the photo assembles from a particle field ───
+    let imgPts = null, imgStart = null, imgTarget = null;
+    function buildImageParticles(image) {
+      const { w, h } = fillSize();
+      const GH = 150, GW = Math.round(GH * (image.width / image.height));
+      const cv = document.createElement('canvas'); cv.width = GW; cv.height = GH;
+      const cx = cv.getContext('2d'); cx.drawImage(image, 0, 0, GW, GH);
+      const data = cx.getImageData(0, 0, GW, GH).data;
+      const N = GW * GH;
+      const pos = new Float32Array(N * 3);
+      const tgt = new Float32Array(N * 3);
+      const col = new Float32Array(N * 3);
+      let k = 0;
+      for (let gy = 0; gy < GH; gy++) {
+        for (let gx = 0; gx < GW; gx++) {
+          const idx = (gy * GW + gx) * 4;
+          // pixel sRGB -> linear (renderer re-encodes to sRGB on output)
+          col[k*3]   = Math.pow(data[idx]   / 255, 2.2);
+          col[k*3+1] = Math.pow(data[idx+1] / 255, 2.2);
+          col[k*3+2] = Math.pow(data[idx+2] / 255, 2.2);
+          // target = the pixel's resting spot on the photo plane
+          const tx = (gx / (GW - 1) - 0.5) * w;
+          const ty = (0.5 - gy / (GH - 1)) * h;
+          tgt[k*3] = tx; tgt[k*3+1] = ty; tgt[k*3+2] = 0.0;
+          // start = scattered ignition cloud, in front of the plane
+          const ang = Math.random() * Math.PI * 2;
+          const rad = (0.4 + Math.random()) * (0.6 + Math.random() * 3.2);
+          pos[k*3]   = tx + Math.cos(ang) * rad;
+          pos[k*3+1] = ty + Math.sin(ang) * rad;
+          pos[k*3+2] = 0.3 + Math.random() * 4.8;
+          k++;
+        }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('color',    new THREE.BufferAttribute(col, 3));
+      imgStart = pos.slice(); imgTarget = tgt;
+      const mat = new THREE.PointsMaterial({
+        size: (h / GH) * 1.8, map: DISC, vertexColors: true,
+        transparent: true, opacity: 1.0, depthWrite: false, depthTest: false,
+        blending: THREE.AdditiveBlending,   // adds light over the photo, never hides it
+      });
+      geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
+      imgPts = new THREE.Points(geo, mat);
+      imgPts.renderOrder = 2; imgPts.frustumCulled = false; scene.add(imgPts);
+    }
+
+    // Load via a plain Image (NO crossOrigin) — THREE's TextureLoader sets
+    // crossOrigin='anonymous', which fails the CORS check against a static
+    // file server that sends no ACAO header, so onLoad never fires.
+    const photoImg = new Image();
+    photoImg.onload = () => {
+      try {
+        const tex = new THREE.Texture(photoImg);
+        tex.colorSpace = THREE.SRGBColorSpace;   // sampled linear, encoded on output
+        tex.minFilter = THREE.LinearFilter;
+        tex.needsUpdate = true;
+        heroUniforms.uTex.value = tex;
+        heroUniforms.uTexRes.value.set(photoImg.naturalWidth, photoImg.naturalHeight);
+        heroUniforms.uHasTex.value = 1;
+        buildImageParticles(photoImg);
+        loadTime = performance.now();
+      } catch (e) { /* ignore */ }
+    };
+    photoImg.src = 'Extreme_macro_shot_of_a_202606152221.jpeg';
+
+    // ─── (2) NOZZLE EXHAUST — sparks stream from the real nozzle toward the viewer ───
+    const EX_COUNT = 2600;
+    const exPos  = new Float32Array(EX_COUNT * 3);
+    const exCol  = new Float32Array(EX_COUNT * 3);
+    const exVel  = new Float32Array(EX_COUNT * 3);
+    const exLife = new Float32Array(EX_COUNT);
+    const exMax  = new Float32Array(EX_COUNT);
+
+    function emitterWorld() {
+      const { w, h } = fillSize();
+      return new THREE.Vector3((HOTSPOT.x - 0.5) * w, (HOTSPOT.y - 0.5) * h, 0.12);
+    }
+    function resetEx(i, seed) {
+      const a = Math.random() * Math.PI * 2;
+      const r = Math.random() * 0.06;
+      exPos[i*3]   = Math.cos(a) * r;
+      exPos[i*3+1] = Math.sin(a) * r * 0.7;
+      exPos[i*3+2] = 0.0;
+      exVel[i*3]   = (Math.random() - 0.5) * 1.7 - 0.15;  // wide horizontal spread
+      exVel[i*3+1] = (Math.random() - 0.5) * 1.2 - 0.15;  // slight downward drift
+      exVel[i*3+2] = 0.8 + Math.random() * 1.9;           // toward the camera (+z)
+      exMax[i]  = 1.0 + Math.random() * 1.5;
+      exLife[i] = seed ? exMax[i] * Math.random() : exMax[i];
+      if (seed) exPos[i*3+2] = Math.random() * 2.0;
+    }
+    for (let i = 0; i < EX_COUNT; i++) resetEx(i, true);
+
+    const exGeo = new THREE.BufferGeometry();
+    exGeo.setAttribute('position', new THREE.BufferAttribute(exPos, 3));
+    exGeo.setAttribute('color',    new THREE.BufferAttribute(exCol, 3));
+    exGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
+    const exObj = new THREE.Points(exGeo, new THREE.PointsMaterial({
+      size: 0.038, map: DISC, vertexColors: true,
+      transparent: true, opacity: 0.0,
+      blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false,
+      sizeAttenuation: true,
+    }));
+    exObj.renderOrder = 5;
+    exObj.frustumCulled = false;
+    exObj.position.copy(emitterWorld());
+    scene.add(exObj);
+
+    // ─── INTERACTION ───
+    let tMouseX = 0, tMouseY = 0;
+    document.addEventListener('mousemove', e => {
+      tMouseX = (e.clientX / window.innerWidth  - 0.5) * 2;
+      tMouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+    });
+
+    window.addEventListener('resize', () => {
+      W = container.clientWidth; H = container.clientHeight;
+      camera.aspect = W / H; camera.updateProjectionMatrix();
+      renderer.setSize(W, H);
+      heroUniforms.uScreenRes.value.set(W, H);
+      const { w, h } = fillSize();
+      heroMesh.geometry.dispose();
+      heroMesh.geometry = new THREE.PlaneGeometry(w, h);
+      heroMesh.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
+      exObj.position.copy(emitterWorld());
+      composer.setSize(W, H);
+    });
+
+    // ─── POST-PROCESSING: real HDR bloom on the flame ───
+    // RenderPass -> UnrealBloomPass (threshold high so only the bright plume blooms) -> OutputPass (sRGB encode)
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    const bloomPass = new UnrealBloomPass(new THREE.Vector2(W, H), 0.58, 0.5, 0.7);
+    composer.addPass(bloomPass);
+    composer.addPass(new OutputPass());
+
+    // ─── ANIMATE ───
+    const clock = new THREE.Clock();
+    let time = 0, intro = 0, loadTime = 0;
+    const INTRO_DUR = 2.0;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      time += dt;
+
+      // smooth mouse → shader parallax
+      heroUniforms.uMouse.value.x += (tMouseX - heroUniforms.uMouse.value.x) * 0.05;
+      heroUniforms.uMouse.value.y += (-tMouseY - heroUniforms.uMouse.value.y) * 0.05;
+      heroUniforms.uTime.value = time;
+
+      // intro timeline driven by WALL-CLOCK time (robust to frame throttling):
+      // any single rendered frame shows the correct state for the elapsed time.
+      if (heroUniforms.uHasTex.value > 0.5) intro = Math.min((performance.now() - loadTime) / (INTRO_DUR * 1000), 1);
+      const assembleP   = easeOutCubic(smooth01(intro / 0.5));         // particles converge into the image
+      const photoReveal = smooth01(intro / 0.32);                      // PHOTO appears fast (~0.6s) — it's the hero
+      const flourish    = 1 - smooth01((intro - 0.42) / 0.5);          // particle burst fades out over it
+      heroUniforms.uReveal.value = photoReveal;
+
+      // (3) drive the image-particle assembly + cross-fade to the photo
+      if (imgPts) {
+        const arr = imgPts.geometry.attributes.position.array;
+        for (let i = 0; i < arr.length; i++) arr[i] = imgStart[i] + (imgTarget[i] - imgStart[i]) * assembleP;
+        imgPts.geometry.attributes.position.needsUpdate = true;
+        imgPts.material.opacity = flourish;              // additive flourish over the photo
+        imgPts.visible = flourish > 0.01;
+      }
+
+      // (2) nozzle exhaust — recycle when past the camera or expired
+      const pos = exGeo.attributes.position.array;
+      const col = exGeo.attributes.color.array;
+      for (let i = 0; i < EX_COUNT; i++) {
+        exLife[i] -= dt;
+        pos[i*3]   += exVel[i*3]   * dt;
+        pos[i*3+1] += exVel[i*3+1] * dt;
+        pos[i*3+2] += exVel[i*3+2] * dt;
+        if (exLife[i] <= 0 || pos[i*3+2] > 2.2) resetEx(i, false);
+        const lr = Math.max(exLife[i] / exMax[i], 0);
+        if (lr > 0.7)      { col[i*3]=1.0; col[i*3+1]=1.0; col[i*3+2]=1.0; }
+        else if (lr > 0.4) { col[i*3]=0.4; col[i*3+1]=0.7; col[i*3+2]=1.0; }
+        else               { const f = lr/0.4; col[i*3]=f; col[i*3+1]=0.3*f; col[i*3+2]=0.05*f; }
+      }
+      exGeo.attributes.position.needsUpdate = true;
+      exGeo.attributes.color.needsUpdate = true;
+      exObj.material.opacity = 0.5 * photoReveal;   // sparks come in with the photo
+
+      composer.render();
+    }
+    animate();
+
+    // ─── DISMISS LOADER ───
+    setTimeout(() => {
+      document.getElementById('loader').classList.add('done');
+    }, 700);
+  </script>
+
+  <!-- SCROLL ANIMATIONS + COUNTERS -->
+  <script>
+    // Intersection observer for reveal animations
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+
+          // Number counter
+          const el = entry.target.querySelector('[data-count]') || (
+            entry.target.hasAttribute('data-count') ? entry.target : null
+          );
+          if (el) animateCount(el);
+
+          // Also trigger counters in children
+          entry.target.querySelectorAll('[data-count]').forEach(animateCount);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+
+    document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+    // Also observe spec items directly for counter
+    document.querySelectorAll('.spec-item').forEach(el => {
+      const counterObs = new IntersectionObserver(entries => {
+        entries.forEach(e => {
+          if (e.isIntersecting) {
+            e.target.querySelectorAll('[data-count]').forEach(animateCount);
+            counterObs.unobserve(e.target);
+          }
+        });
+      }, { threshold: 0.5 });
+      counterObs.observe(el);
+    });
+
+    const animated = new WeakSet();
+    function animateCount(el) {
+      if (!el || animated.has(el)) return;
+      animated.add(el);
+      const target = parseFloat(el.dataset.count);
+      const decimals = parseInt(el.dataset.decimals || '0');
+      const duration = 1600;
+      const start = performance.now();
+      function update(now) {
+        const t = Math.min((now - start) / duration, 1);
+        const eased = 1 - Math.pow(1 - t, 3);
+        const val = eased * target;
+        el.textContent = decimals > 0
+          ? val.toFixed(decimals)
+          : Math.round(val).toLocaleString();
+        if (t < 1) requestAnimationFrame(update);
+      }
+      requestAnimationFrame(update);
+    }
+
+    // Nav background on scroll
+    const nav = document.querySelector('nav');
+    window.addEventListener('scroll', () => {
+      nav.style.background = window.scrollY > 60
+        ? 'rgba(3,5,8,0.95)'
+        : 'linear-gradient(to bottom, rgba(3,5,8,0.9) 0%, transparent 100%)';
+      nav.style.backdropFilter = window.scrollY > 60 ? 'blur(12px)' : 'blur(2px)';
+    });
+  </script>
+</body>
+</html>
