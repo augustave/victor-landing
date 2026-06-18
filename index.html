@@ -133,6 +133,57 @@
     }
     #canvas-container canvas { width: 100% !important; height: 100% !important; }
 
+    /* ═══════ COCKPIT HUD OVERLAY ═══════ */
+    .hud {
+      position: absolute; inset: 0; z-index: 6; pointer-events: none;
+      opacity: 0; transition: opacity 1.2s ease 0.6s;
+    }
+    .hud.live { opacity: 1; }
+    .hud text {
+      font-family: var(--font-body); fill: rgba(0,200,255,0.82);
+      letter-spacing: 0.06em; font-weight: 600;
+    }
+    .hud-dim { fill: rgba(0,200,255,0.4) !important; }
+    .hud-frame { animation: hudPulse 3.4s ease-in-out infinite; }
+    @keyframes hudPulse { 0%,100%{opacity:.85} 50%{opacity:.35} }
+    .hud-spin { transform-box: fill-box; transform-origin: center; animation: hudSpin 18s linear infinite; }
+    @keyframes hudSpin { to { transform: rotate(360deg); } }
+    .hud-scan { animation: hudScan 5s cubic-bezier(.5,0,.5,1) infinite; }
+    @keyframes hudScan {
+      0%,100% { transform: translateY(9px); opacity: 0; }
+      12% { opacity: .55; }
+      50% { transform: translateY(45px); opacity: .55; }
+      88% { opacity: 0; }
+    }
+    .hud-blink { animation: hudBlink 1.8s steps(1) infinite; }
+    @keyframes hudBlink { 0%,60%{opacity:1} 61%,100%{opacity:.25} }
+
+    /* Throttle gauge — top-right instrument cluster */
+    .throttle {
+      position: absolute; top: 104px; right: 48px; z-index: 6;
+      display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+      opacity: 0; transition: opacity 1s ease 0.8s; pointer-events: none;
+      font-variant-numeric: tabular-nums;
+    }
+    .throttle.live { opacity: 1; }
+    .throttle-head {
+      display: flex; gap: 12px; align-items: baseline;
+      font-size: 10px; letter-spacing: 0.24em; color: rgba(255,255,255,0.4); font-weight: 600;
+    }
+    .throttle-state { color: var(--blue); }
+    .throttle-bars { display: flex; gap: 3px; }
+    .throttle-bars i {
+      width: 4px; height: 22px; background: rgba(255,255,255,0.12);
+      display: block; transition: background 0.12s, box-shadow 0.12s;
+    }
+    .throttle-bars i.on { background: var(--blue); box-shadow: 0 0 8px rgba(0,200,255,0.7); }
+    .throttle-bars i.hot { background: var(--gold); box-shadow: 0 0 8px rgba(255,170,0,0.8); }
+    .throttle-hint {
+      font-size: 9px; letter-spacing: 0.18em; color: rgba(255,255,255,0.25);
+      text-transform: uppercase;
+    }
+    @media (max-width: 900px) { .throttle { display: none; } .hud { display: none; } }
+
     /* Left gradient so text is readable */
     #hero::after {
       content: ''; position: absolute; inset: 0; z-index: 1;
@@ -549,6 +600,41 @@
   <section id="hero">
     <div id="canvas-container"></div>
 
+    <!-- COCKPIT HUD — targeting overlay tracking the nozzle -->
+    <svg class="hud" id="hud" viewBox="0 0 100 56" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <g class="hud-frame" stroke="#00c8ff" fill="none" stroke-width="0.16" stroke-linecap="round">
+        <path d="M40 8 h5 M40 8 v3.5"/>
+        <path d="M70 8 h-5 M70 8 v3.5"/>
+        <path d="M40 47 h5 M40 47 v-3.5"/>
+        <path d="M70 47 h-5 M70 47 v-3.5"/>
+      </g>
+      <g id="hud-reticle" stroke="#00c8ff" fill="none" stroke-width="0.13">
+        <circle class="hud-spin" cx="55" cy="27" r="4.7" stroke-dasharray="0.5 2.4" stroke-width="0.18"/>
+        <circle cx="55" cy="27" r="3.1"/>
+        <circle cx="55" cy="27" r="0.28" fill="#00c8ff" stroke="none"/>
+        <path d="M55 22.2 v1.7 M55 30.1 v1.7 M50.2 27 h1.7 M58.1 27 h1.7"/>
+      </g>
+      <g stroke="#00c8ff" stroke-width="0.09" fill="none">
+        <path d="M58 27 L65.5 19.5 L72 19.5"/>
+        <path d="M55 23.9 L55 14 L61 14"/>
+        <path d="M51.9 29.4 L45 35.5 L39 35.5"/>
+      </g>
+      <text x="65.9" y="18.7" font-size="1.5">EXHAUST · <tspan id="hud-temp">1850</tspan>°C</text>
+      <text x="61.4" y="13.3" font-size="1.5">NOZZLE Ø1.42m · <tspan id="hud-mach">M2.20</tspan></text>
+      <text x="38.6" y="36.2" font-size="1.5" text-anchor="end">THRUST VECTOR · <tspan id="hud-vec" class="hud-blink">NOMINAL</tspan></text>
+      <text x="40" y="50.4" font-size="1.3" class="hud-dim">HAC-1 · TEST CELL 04 · LIVE</text>
+      <rect class="hud-scan" x="40" y="0" width="30" height="0.13" fill="#00c8ff"/>
+    </svg>
+
+    <!-- THROTTLE gauge — responds to cursor proximity to the nozzle -->
+    <div class="throttle" id="throttle">
+      <div class="throttle-head"><span>THROTTLE</span><span class="throttle-state" id="throttle-state">IDLE</span></div>
+      <div class="throttle-bars" id="throttle-bars">
+        <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+      </div>
+      <div class="throttle-hint">move toward the engine</div>
+    </div>
+
     <div class="hero-content">
       <div class="badge">Hybrid Jet Propulsion</div>
       <h1 class="hero-title">VICTOR</h1>
@@ -564,7 +650,7 @@
       <div class="ticker-item">
         <div class="ticker-dot"></div>
         <span class="ticker-label">CRUISE SPEED</span>
-        <span class="ticker-value">MACH 2.2</span>
+        <span class="ticker-value" id="ticker-mach">MACH 2.20</span>
       </div>
       <div class="ticker-item">
         <span class="ticker-label">ALTITUDE</span>
@@ -1004,6 +1090,7 @@
       const { w, h } = fillSize();
       return new THREE.Vector3((HOTSPOT.x - 0.5) * w, (HOTSPOT.y - 0.5) * h, 0.12);
     }
+    let thrust = 0, thrustBoost = 0;   // reactive engine spool — set from cursor proximity
     function resetEx(i, seed) {
       const a = Math.random() * Math.PI * 2;
       const r = Math.random() * 0.06;
@@ -1012,7 +1099,7 @@
       exPos[i*3+2] = 0.0;
       exVel[i*3]   = (Math.random() - 0.5) * 1.7 - 0.15;  // wide horizontal spread
       exVel[i*3+1] = (Math.random() - 0.5) * 1.2 - 0.15;  // slight downward drift
-      exVel[i*3+2] = 0.8 + Math.random() * 1.9;           // toward the camera (+z)
+      exVel[i*3+2] = 0.8 + Math.random() * 1.9 + thrustBoost;  // toward the camera (+z), faster on throttle
       exMax[i]  = 1.0 + Math.random() * 1.5;
       exLife[i] = seed ? exMax[i] * Math.random() : exMax[i];
       if (seed) exPos[i*3+2] = Math.random() * 2.0;
@@ -1035,11 +1122,25 @@
     scene.add(exObj);
 
     // ─── INTERACTION ───
-    let tMouseX = 0, tMouseY = 0;
+    let tMouseX = 0, tMouseY = 0, pmx = 0.12, pmy = 0.85;   // start far from the nozzle → IDLE until the user moves in
     document.addEventListener('mousemove', e => {
       tMouseX = (e.clientX / window.innerWidth  - 0.5) * 2;
       tMouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+      pmx = e.clientX / window.innerWidth;
+      pmy = e.clientY / window.innerHeight;
     });
+
+    // HUD wiring — cursor proximity to the nozzle "spools" the engine
+    const NOZZLE = { x: 0.54, y: 0.46 };
+    const hudEl = document.getElementById('hud');
+    const throttleEl = document.getElementById('throttle');
+    const tStateEl = document.getElementById('throttle-state');
+    const tBars = Array.from(document.querySelectorAll('#throttle-bars i'));
+    const hTemp = document.getElementById('hud-temp');
+    const hMach = document.getElementById('hud-mach');
+    const hVec  = document.getElementById('hud-vec');
+    const tickerMach = document.getElementById('ticker-mach');
+    let hudTick = 0;
 
     window.addEventListener('resize', () => {
       W = container.clientWidth; H = container.clientHeight;
@@ -1085,6 +1186,29 @@
       const flourish    = 1 - smooth01((intro - 0.42) / 0.5);          // particle burst fades out over it
       heroUniforms.uReveal.value = photoReveal;
 
+      // ─── REACTIVE THRUST: cursor proximity to the nozzle spools the engine ───
+      const prox = 1 - smooth01(Math.hypot(pmx - NOZZLE.x, pmy - NOZZLE.y) / 0.34);
+      const target = photoReveal * (0.12 + prox * 0.88);
+      thrust += (target - thrust) * 0.06;
+      thrustBoost = thrust * 3.4;                       // feeds exhaust z-velocity (resetEx)
+      bloomPass.strength = 0.5 + thrust * 1.15;         // flame flares with throttle
+      if (photoReveal > 0.85 && hudEl && !hudEl.classList.contains('live')) {
+        hudEl.classList.add('live'); throttleEl.classList.add('live');
+      }
+      hudTick += dt;
+      if (hudTick > 0.08) {
+        hudTick = 0;
+        const flick = Math.random() - 0.5;
+        const mach = 2.20 + thrust * 0.42 + flick * 0.012;
+        if (hTemp) hTemp.textContent = Math.round(1850 + thrust * 540 + flick * 34);
+        if (hMach) hMach.textContent = 'M' + mach.toFixed(2);
+        if (tickerMach) tickerMach.textContent = 'MACH ' + mach.toFixed(2);
+        if (hVec) hVec.textContent = thrust > 0.66 ? 'MAX THRUST' : thrust > 0.3 ? 'CLIMB' : 'NOMINAL';
+        if (tStateEl) tStateEl.textContent = thrust > 0.66 ? 'MAX' : thrust > 0.3 ? 'CLIMB' : 'IDLE';
+        const lit = Math.round(thrust * tBars.length);
+        for (let b = 0; b < tBars.length; b++) tBars[b].className = b < lit ? (b >= tBars.length - 3 ? 'hot' : 'on') : '';
+      }
+
       // (3) drive the image-particle assembly + cross-fade to the photo
       if (imgPts) {
         const arr = imgPts.geometry.attributes.position.array;
@@ -1110,7 +1234,8 @@
       }
       exGeo.attributes.position.needsUpdate = true;
       exGeo.attributes.color.needsUpdate = true;
-      exObj.material.opacity = 0.5 * photoReveal;   // sparks come in with the photo
+      exObj.material.opacity = (0.42 + thrust * 0.5) * photoReveal;   // sparks intensify with throttle
+      exObj.material.size = 0.038 + thrust * 0.022;
 
       composer.render();
     }
